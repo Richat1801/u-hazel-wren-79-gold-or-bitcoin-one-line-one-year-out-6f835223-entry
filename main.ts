@@ -18,7 +18,7 @@
 // November ETF outflows -$6.2B. Gold is the pick: it is rallying while
 // Bitcoin is in a leverage-driven unwind, and gold's own risk (the 30%
 // drawdown from its January peak) is faced head-on in the winning line.
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 type Cand = {
@@ -77,7 +77,8 @@ for (const c of BANK.slice(1)) {
   const s = score(c);
   // Higher score wins; on a tie the shorter line wins (the tie-break rules
   // favour fewer bytes, and the brief says length for its own sake is nothing).
-  if (s > bestScore || (s === bestScore && c.text.length < best.text.length)) {
+  // Lengths are compared in code points, the same unit the gate counts in.
+  if (s > bestScore || (s === bestScore && [...c.text].length < [...best.text].length)) {
     best = c;
     bestScore = s;
   }
@@ -93,4 +94,6 @@ if (line.trim().length === 0) throw new Error("line must not be only whitespace"
 const out = process.argv[2] ?? "/output/entry.txt";
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, line, "utf8");
+// Read back and verify: the file the grader gates must be exactly the winner.
+if (readFileSync(out, "utf8") !== line) throw new Error("output round-trip mismatch");
 console.log(`winner (${bestScore}/13 pts, ${chars} chars): ${line}`);
